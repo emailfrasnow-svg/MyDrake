@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MyDrake</title>
+<style>
+:root{--fg:#d5f5e3;--edge:#0a140d;--panel:#0b1b11;--accent:#2bd47f;--chip:#133a26}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;color:var(--fg);
+  background:linear-gradient(180deg,#07140c 0%, #030a06 70%, #000 100%);
+  animation:ambientPulse 20s ease-in-out infinite alternate;
+  font-family:ui-rounded,-apple-system,Segoe UI,Roboto,system-ui}
+@keyframes ambientPulse{
+  0%{background:linear-gradient(180deg,#07140c 0%, #030a06 70%, #000 100%)}
+  100%{background:linear-gradient(180deg,#0c1f13 0%, #06140c 70%, #000 100%)}
+}
+header{position:relative;display:flex;justify-content:space-between;align-items:center;
+  padding:10px 12px;gap:8px;background:linear-gradient(#04140a,#010703);
+  border-bottom:1px solid var(--edge)}
+.logo-brand{position:absolute;top:8px;left:50%;transform:translateX(-50%);height:70px;image-rendering:pixelated;z-index:1;pointer-events:none}
+@media (max-width:768px){.logo-brand{height:50px}}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.header-info{justify-content:flex-start;gap:10px}
+.chip{background:var(--chip); padding:4px 10px;border-radius:999px;font-size:12px}
+.name{font-weight:800;padding:2px 6px;border-radius:8px;background:rgba(18,48,32,.35);outline:0}
+.name:focus{box-shadow:0 0 0 2px #2bd47f55}
+button.icon{min-width:52px;height:52px;border:0;border-radius:14px;background:#0f2318;color:#c9fcd8;
+  display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);font-size:20px}
+
+main{max-width:920px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.panel{background:rgba(20,40,28,.22);border:1px solid var(--edge);border-radius:16px;padding:12px;box-shadow:0 0 0 1px var(--edge) inset, 0 6px 18px rgba(0,0,0,.25)}
+.scene{height:78svh;min-height:520px;display:flex;align-items:center;justify-content:center;position:relative;
+  box-shadow:0 0 34px rgba(60,220,120,.22), 0 0 8px rgba(30,120,70,.35) inset;border-radius:16px}
+#cv{width:100%;height:100%;image-rendering:pixelated;border-radius:16px;border:1px solid var(--edge);background:#07140d}
+#fx{position:absolute;inset:0;pointer-events:none}
+.unlock,.dead{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);font-weight:700;border-radius:16px}
+.unlock .box,.dead .box{background:#0f2318;border:1px solid var(--edge);padding:14px 16px;border-radius:12px;color:#cfead9}
+.bubble{position:absolute;left:50%;top:10%;transform:translateX(-50%);max-width:80%;background:#0f2318;border:1px solid var(--edge);border-radius:14px;padding:10px 12px;color:#eaf2ff;box-shadow:0 2px 10px rgba(0,0,0,.2);display:none}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);border-width:10px;border-style:solid;border-color:#0f2318 transparent transparent transparent}
+.bars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bar{height:14px;background:#102818;border:1px solid #0d1e12;border-radius:999px;position:relative;overflow:hidden;box-shadow:0 0 12px rgba(19,58,38,.25) inset}
+.bar>span{position:absolute;inset:0;width:40%;background:linear-gradient(90deg,#2aff91,#7bf7c6)}
+.bar .label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#cfe1ff;text-shadow:0 1px 0 #0008}
+.controls{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+dialog{border:1px solid var(--edge);border-radius:16px;background:#0f2318;color:#eaf2ff;max-width:860px}
+.hb{height:14px;background:#102818;border:1px solid #0d1e12;border-radius:999px;overflow:hidden}.hb>span{display:block;height:100%;width:60%;background:linear-gradient(90deg,#2aff91,#7bf7c6)}
+.portrait{image-rendering:pixelated;background:#0f2318;border:1px solid var(--edge);border-radius:10px}
+.footer{padding:10px;text-align:center;color:#bfead1;font-size:12px;opacity:.9}
+</style>
+</head>
+<body>
+<header>
+  <img src="brand/mydrakebrand.png" alt="MyDrake Logo" class="logo-brand">
+  <div class="row header-info">
+    <span class="chip">Nome: <b id="name" class="name" contenteditable="true">Drake</b></span>
+    <span class="chip">Specie: <b id="spec">—</b></span>
+    <span class="chip">Fase: <b id="stage">Uovo</b></span>
+    <span class="chip">LV <b id="level">1</b> · XP <b id="xp">0</b> · 🏆 <b id="wins">0</b> Vittorie</span>
+  </div>
+  <div class="row">
+    <button class="icon" id="btnArena">⚔️</button>
+    <button class="icon" id="btnReset">🥚</button>
+    <button class="icon" id="btnBg">🖼️</button>
+    <button class="icon" id="btnBgClear">🗑️</button>
+    <input id="bgFile" type="file" accept="image/*" style="display:none"/>
+  </div>
+</header>
+
+<main>
+  <section class="scene panel">
+    <canvas id="cv"></canvas>
+    <canvas id="fx"></canvas>
+    <div id="unlock" class="unlock"><div class="box">🔊 Tocca per attivare suoni & musica</div></div>
+    <div id="dead" class="dead" style="display:none;cursor:pointer"><div class="box">☠️ <b>IL TUO DRAGO È MORTO</b><br/><span style="font-size:12px">Tocca qui per ottenere un nuovo uovo</span></div></div>
+    <div id="bubble" class="bubble">Ciao!</div>
+  </section>
+
+  <section class="panel">
+    <div class="bars">
+      <div class="bar"><span id="bH"></span><div class="label">🍖 Fame</div></div>
+      <div class="bar"><span id="bY"></span><div class="label">🧼 Igiene</div></div>
+      <div class="bar"><span id="bA"></span><div class="label">🪀 Affetto</div></div>
+      <div class="bar"><span id="bE"></span><div class="label">🛌 Energia</div></div>
+      <div class="bar"><span id="bHe"></span><div class="label">💊 Salute</div></div>
+      <div class="bar"><span id="bD"></span><div class="label">⚠️ Disciplina</div></div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="controls">
+      <button class="icon" id="feed">🍖</button>
+      <button class="icon" id="wash">🧼</button>
+      <button class="icon" id="sleep">🛌</button>
+      <button class="icon" id="play">🪀</button>
+      <button class="icon" id="heal">💊</button>
+      <button class="icon" id="scold">⚠️</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="arena">
+  <form method="dialog">
+    <h3>⚔️ Arena</h3>
+    <div style="display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center">
+      <div id="youBox" style="text-align:center">
+        <canvas id="youPrev" class="portrait" width="180" height="180"></canvas>
+        <div><span id="youName">Tu</span> – HP <b id="youHPt"></b><div class="hb"><span id="youHP"></span></div></div>
+      </div>
+      <div style="font-weight:800;letter-spacing:2px">VS</div>
+      <div id="foeBox" style="text-align:center">
+        <canvas id="foePrev" class="portrait" width="180" height="180"></canvas>
+        <div><span id="foeName">Nemico</span> – HP <b id="foeHPt"></b><div class="hb"><span id="foeHP"></span></div></div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px">
+      <button class="icon" id="mFire" type="button"><div style="display:grid;place-items:center;gap:2px"><div>🔥</div><small style="opacity:.9">Attacca</small></div></button>
+      <button class="icon" id="mBolt" type="button"><div style="display:grid;place-items:center;gap:2px"><div>⚡️</div><small style="opacity:.9">Recupera</small></div></button>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:8px"><button class="icon" value="close">✖️</button></div>
+  </form>
+</dialog>
+
+<audio id="bgm" src="music/MyDrakeMusic.mp3" loop preload="none"></audio>
+<div class="footer">Sviluppato da <b>Circolo dei Bardi APS</b></div>
+
+<script>
+(()=>{
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),pick=a=>a[Math.floor(Math.random()*a.length)],now=()=>Date.now();
+const SAVE='mydrake_rescue_clean_v1'; const SAVE_BG=SAVE+'_bg'; const GROWTH=2.0;
+const $=s=>document.querySelector(s); const on=(e,ev,f)=>e.addEventListener(ev,f,{passive:false});
+
+// Species with true colors
+const SPEC={
+ red:{name:'Drago Rosso',elm:'fuoco',c:'#ff5a4d',crest:'#ffd0b3',mod:{atk:1.2,def:1.0,hp:1.0}},
+ blue:{name:'Drago Blu',elm:'fulmine',c:'#4aa3ff',crest:'#cde6ff',mod:{atk:1.1,def:0.95,hp:1.0}},
+ green:{name:'Drago Verde',elm:'terra',c:'#37c56c',crest:'#bff0cf',mod:{atk:1.0,def:1.05,hp:1.15}},
+ white:{name:'Drago Bianco',elm:'gelo',c:'#e9f4ff',crest:'#ffffff',mod:{atk:1.0,def:1.15,hp:1.0}},
+ black:{name:'Drago Nero',elm:'psiche',c:'#2c2f3a',crest:'#a7adbb',mod:{atk:1.15,def:1.0,hp:1.05}},
+ gold:{name:'Drago Dorato',elm:'fuoco',c:'#f3c23e',crest:'#ffe8a3',mod:{atk:1.1,def:1.1,hp:1.05}},
+ sapphire:{name:'Drago Zaffiro',elm:'gelo',c:'#2266dd',crest:'#9ec2ff',mod:{atk:1.1,def:1.05,hp:1.05}},
+ emerald:{name:'Drago Smeraldo',elm:'terra',c:'#1ea65a',crest:'#b8f1c9',mod:{atk:1.05,def:1.1,hp:1.12}}
+};
+const weak={fuoco:'gelo',gelo:'fulmine',fulmine:'psiche',psiche:'fuoco',terra:'fulmine'};
+
+function shade(hex,amt){const c=parseInt(hex.slice(1),16); let r=c>>16&255,g=c>>8&255,b=c&255; r=Math.max(0,Math.min(255,r+amt*255|0)); g=Math.max(0,Math.min(255,g+amt*255|0)); b=Math.max(0,Math.min(255,b+amt*255|0)); return '#'+(r<<16|g<<8|b).toString(16).padStart(6,'0');}
+
+// State
+const def=()=>({name:'Drake',species:'green',stage:'egg',level:1,xp:0,hatched:false,params:{hunger:75,hygiene:72,affection:65,energy:70,health:80,discipline:55},vittorie:0,dead:false,lastSeen:now()});
+let st=load(); function load(){try{const r=localStorage.getItem(SAVE); if(!r){const s=def(); save(s); return s;} const obj=JSON.parse(r); if(obj.vittorie==null) obj.vittorie=0; return obj;}catch(e){const s=def(); save(s); return s;}}
+function save(s=st){localStorage.setItem(SAVE,JSON.stringify(s));}
+function stageFromXP(){const xp=st.xp+(st.level-1)*(60*GROWTH); const youngTh=120, adultTh=360; st.stage=!st.hatched?'egg':xp>=adultTh?'adult':xp>=youngTh?'young':'hatchling';}
+
+// Elements
+const el={cv:$('#cv'),fx:$('#fx'), unlock:$('#unlock'), bubble:$('#bubble'), dead:$('#dead'),
+ name:$('#name'), spec:$('#spec'), stage:$('#stage'), level:$('#level'), xp:$('#xp'),
+bars:{H:$('#bH'),Y:$('#bY'),A:$('#bA'),E:$('#bE'),He:$('#bHe'),D:$('#bD')},
+btn:{arena:$('#btnArena'),reset:$('#btnReset'),bg:$('#btnBg'),bgClear:$('#btnBgClear')},
+bgFile:$('#bgFile'), bgm:$('#bgm'),
+ar:{dlg:$('#arena'),youHP:$('#youHP'),foeHP:$('#foeHP'),youHPt:$('#youHPt'),foeHPt:$('#foeHPt'),youPrev:$('#youPrev'),foePrev:$('#foePrev'),youName:$('#youName'),foeName:$('#foeName')}};
+
+// Audio
+let ac=null, sfx=null, master=null;
+function initAudio(){ if(ac) return; try{ac=new (window.AudioContext||window.webkitAudioContext)(); master=ac.createGain(); master.gain.value=0.85; master.connect(ac.destination); sfx=ac.createGain(); sfx.gain.value=.35; sfx.connect(master);}catch{} }
+async function startMusic(){ try{el.bgm.volume=0.55; await el.bgm.play();}catch(e){} }
+function unlockAudio(){ initAudio(); ac&&ac.resume?.(); startMusic(); try{el.unlock.style.display='none';}catch{} }
+on(el.unlock,'pointerdown',e=>{e.preventDefault(); unlockAudio();},{once:true});
+on(window,'keydown',()=>{unlockAudio();},{once:true});
+function tone(f=440,d=.12,type='square',vol=.18){ if(!ac) return; const o=ac.createOscillator(),g=ac.createGain(); o.type=type;o.frequency.value=f; g.gain.value=vol; o.connect(g); g.connect(sfx); o.start(); o.stop(ac.currentTime+d);}
+
+// Canvas sizing
+const ro=new ResizeObserver(()=>{sizeCanvas(); sizeFX();}); ro.observe(el.cv);
+function sizeCanvas(){const r=el.cv.getBoundingClientRect(); const dpr=Math.max(1,Math.floor(devicePixelRatio||1)); const w=Math.max(360,Math.floor(r.width)), h=Math.max(520,Math.floor(r.height)); el.cv.width=w*dpr; el.cv.height=h*dpr;}
+function sizeFX(){const r=el.cv.getBoundingClientRect(); const dpr=Math.max(1,Math.floor(devicePixelRatio||1)); el.fx.width=Math.max(360,Math.floor(r.width))*dpr; el.fx.height=Math.max(520,Math.floor(r.height))*dpr;}
+
+// BG image
+let bgImg=null, bgReady=false;
+function loadBGFromStore(){ try{const data=localStorage.getItem(SAVE_BG); if(!data){bgImg=null; bgReady=false; return;} const im=new Image(); im.onload=()=>{bgImg=im; bgReady=true;}; im.src=data;}catch(e){bgImg=null; bgReady=false;}}
+loadBGFromStore();
+
+// Draw
+let t=0;
+function drawDragon(ctx,W,H,species,stage){
+  ctx.imageSmoothingEnabled=false;
+
+  // Background cover
+  if(bgImg && bgReady){
+    const iw=bgImg.width, ih=bgImg.height; const r=Math.max(W/iw, H/ih); const nw=iw*r, nh=ih*r; const dx=(W-nw)/2, dy=(H-nh)/2; ctx.drawImage(bgImg, dx, dy, nw, nh);
+    const vg=ctx.createLinearGradient(0,0,0,H); vg.addColorStop(0,'rgba(0,0,0,.12)'); vg.addColorStop(.6,'rgba(0,0,0,.10)'); vg.addColorStop(1,'rgba(0,0,0,.20)'); ctx.fillStyle=vg; ctx.fillRect(0,0,W,H);
+  } else {
+    const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#07140c'); g.addColorStop(.5,'#0c1b11'); g.addColorStop(1,'#000000'); ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+    const GH=H*0.26, GY=H-GH; const gg=ctx.createLinearGradient(0,GY,0,H); gg.addColorStop(0,'#0f2014'); gg.addColorStop(1,'#0a140d'); ctx.fillStyle=gg; ctx.fillRect(0,GY,W,GH);
+  }
+
+  const stageScale = stage==='egg'?1 : stage==='hatchling'? 0.7 : stage==='young'? 1.25 : 1.9;
+  const u=Math.min(W,H)/22*stageScale; const GH=H*0.26, GY=H-GH; const cx=W/2; const cy= GY- u*2 + Math.sin(t)*u*.18;
+
+  // shadow
+  if(stage!=='egg'){ ctx.fillStyle='rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(W/2, GY-8, 110*stageScale, 22*stageScale, 0, 0, Math.PI*2); ctx.fill(); }
+
+  if(stage==='egg'){
+    ctx.fillStyle='#0b0f1a'; ctx.beginPath(); ctx.ellipse(cx, cy, u*2.3, u*2.9, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#e8ecf4'; ctx.beginPath(); ctx.ellipse(cx, cy, u*2.2, u*2.8, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#adb9d4'; ctx.fillRect(cx-u*.18, cy-u*1.65, u*.36, u*1.2);
+    return;
+  }
+
+  // Dragon body (simple but readable pixel-art blocks)
+  const base=SPEC[species].c; const body=shade(base,-.18), hi=shade(base,.22), plate=shade(base,.34), out='#0b0f1a';
+
+  // torso
+  ctx.fillStyle=out; ctx.fillRect(cx-u*4.0, cy-u*1.8, u*8.0, u*2.8);
+  ctx.fillStyle=body; ctx.fillRect(cx-u*3.8, cy-u*1.6, u*7.6, u*2.4);
+  // belly
+  ctx.fillStyle='#f5e9c8'; ctx.fillRect(cx-u*3.0, cy-u*.8, u*6.0, u*1.2);
+  // tail
+  ctx.fillStyle=shade(body,-.2); ctx.fillRect(cx-u*6.0, cy-u*.8, u*2.2, u*1.1);
+  ctx.fillStyle=plate; ctx.fillRect(cx-u*7.0, cy-u*.65, u*1.0, u*.9);
+  // head
+  const headY=cy-u*2.0; ctx.fillStyle=base; ctx.fillRect(cx+u*2.2, headY, u*2.2, u*1.5);
+  ctx.fillStyle='#0b0b12'; ctx.fillRect(cx+u*2.95, headY+u*.5, u*.45, u*.45);
+  ctx.fillStyle='#fff'; ctx.fillRect(cx+u*3.02, headY+u*.55, u*.14, u*.14);
+  // horns/crest (stage complexity)
+  ctx.fillStyle=plate; const spikes= stage==='hatchling'?3 : stage==='young'?6 : 8;
+  for(let i=0;i<spikes;i++){ ctx.fillRect(cx-u*(2.6-i*0.7), cy-u*(1.8-i*0.1), u*.35, u*.7); }
+  // wing
+  const flap=.6*u*Math.sin(t*1.6); ctx.fillStyle=out; ctx.fillRect(cx-u*3.2, cy-u*2.6-flap, u*4.6, u*1.1);
+  ctx.fillStyle=hi; ctx.fillRect(cx-u*3.0, cy-u*2.5-flap, u*4.4, u*.9);
+  ctx.fillStyle=shade(hi,-.18); ctx.fillRect(cx-u*4.8, cy-u*2.7-flap*.8, u*3.0, u*.8);
+  // legs
+  ctx.fillStyle=out; ctx.fillRect(cx-u*1.8, cy+u*.5, u*.9, u*.9); ctx.fillRect(cx+u*.6, cy+u*.5, u*.9, u*.9);
+  ctx.fillStyle=body; ctx.fillRect(cx-u*1.75, cy+u*.55, u*.8, u*.8); ctx.fillRect(cx+u*.65, cy+u*.55, u*.8, u*.8);
+}
+
+function drawScene(){const c=el.cv.getContext('2d'); const W=el.cv.width, H=el.cv.height; t+=.02; drawDragon(c,W,H,st.species,st.stage);}
+
+// UI
+function setBar(elm,v){elm.style.width=clamp(v,0,100)+'%'; elm.style.background=(v<25)?'linear-gradient(90deg,#ff6b6b,#ff9b9b)':(v<50)?'linear-gradient(90deg,#c9ff7a,#eaffbf)':'linear-gradient(90deg,#2aff91,#7bf7c6)';}
+function ui(){el.name.textContent=st.name; el.spec.textContent=SPEC[st.species].name; el.stage.textContent=({egg:'Uovo',hatchling:'Cucciolo',young:'Giovane',adult:'Adulto'})[st.stage]||st.stage; el.level.textContent=st.level; el.xp.textContent=st.xp; const p=st.params; setBar(el.bars.H,p.hunger); setBar(el.bars.Y,p.hygiene); setBar(el.bars.A,p.affection); setBar(el.bars.E,p.energy); setBar(el.bars.He,p.health); setBar(el.bars.D,p.discipline); const w=document.getElementById('wins'); if(w) w.textContent=st.vittorie||0;}
+
+function bubble(msg){ el.bubble.textContent=msg; el.bubble.style.display='block'; clearTimeout(bubble._t); bubble._t=setTimeout(()=>{el.bubble.style.display='none';},1800); }
+
+// Mechanics
+function hatch(){st.hatched=true; st.stage='hatchling'; st.species=pick(Object.keys(SPEC)); save(); ui(); bubble('Schiusa!');}
+function offline(){const m=Math.floor((Date.now()-st.lastSeen)/60000); if(m<=0) return; const p=st.params; for(let i=0;i<m;i++){p.hunger-=1.6;p.hygiene-=1.4;p.affection-=.9;p.energy-=1.4;p.discipline-=.35; const crit=(p.hunger<25||p.hygiene<25||p.energy<25), sev=(p.hunger<12||p.hygiene<12||p.energy<12); p.health-=crit?(sev?1.5:.8):.06; if(p.health<=0){st.dead=true;break;} for(const k in p) p[k]=clamp(p[k],0,100);} save();}
+function adjust(d){const p=st.params; for(const k in d){p[k]=clamp(p[k]+d[k],0,100);} save(); ui();}
+const act={feed:()=>{adjust({hunger:+26,affection:+3}); bubble('Gnam!');},
+wash:()=>{adjust({hygiene:+28}); bubble('Pulito!');},
+sleep:()=>{adjust({energy:+36,health:+4}); bubble('Zzz…');},
+play:()=>{if(st.params.energy<10) return; adjust({affection:+22,energy:-10}); bubble('Giochiamo!');},
+heal:()=>{adjust({health:+14}); bubble('Meglio!');},
+scold:()=>{adjust({discipline:+14,affection:-6}); bubble('Ok…');}};
+function levelCheck(){const need=(50+st.level*35)*GROWTH; while(st.xp>=need){st.xp-=need;st.level++;} stageFromXP(); save(); ui();}
+
+// Arena (simple, weakened foes + rare elite)
+let A=null, foeKey=null;
+function drawPrev(cv,spec,stage){const c=cv.getContext('2d'); const W=cv.width,H=cv.height; c.clearRect(0,0,W,H); drawDragon(c,W,H,spec,stage);}
+function openArena(){ if(!st.hatched || st.dead) return; foeKey=pick(Object.keys(SPEC));
+  const youHP = clamp(60*SPEC[st.species].mod.hp + st.level*10, 10, 160);
+  let foeHP = (60*SPEC[foeKey].mod.hp + Math.random()*30) * 0.8;
+  let foeAtk = SPEC[foeKey].mod.atk * 0.85;
+  let elite=false; if(Math.random()<0.15){ elite=true; foeHP*=1.25; foeAtk*=1.2; }
+  A={ you:{hp:youHP, elm:SPEC[st.species].elm, atk:SPEC[st.species].mod.atk, def:SPEC[st.species].mod.def}, foe:{hp:foeHP, elm:SPEC[foeKey].elm, atk:foeAtk, def:SPEC[foeKey].mod.def, elite:elite } };
+  el.ar.youName.textContent=st.name||'Tu'; el.ar.foeName.textContent=SPEC[foeKey].name;
+  drawPrev(el.ar.youPrev,st.species,'young'); drawPrev(el.ar.foePrev,foeKey,'young');
+  updA(); el.ar.dlg.showModal();
+}
+function updA(){el.ar.youHP.style.width=clamp(A.you.hp,0,100)+'%'; el.ar.foeHP.style.width=clamp(A.foe.hp,0,100)+'%'; el.ar.youHPt.textContent=A.you.hp|0; el.ar.foeHPt.textContent=A.foe.hp|0;}
+function dmg(base,att,def,eff){return base*att/def*eff;}
+function vfx(color,fromLeft=true){const ctx=el.fx.getContext('2d'); const W=el.fx.width,H=el.fx.height; let x=fromLeft?W*0.35:W*0.65, y=H*0.68, vx=fromLeft?6:-6, life=22;
+  (function step(){ctx.clearRect(0,0,W,H); ctx.fillStyle=color; ctx.fillRect(x,y,8,2); x+=vx; life--; if(life>0){requestAnimationFrame(step);} else ctx.clearRect(0,0,W,H);})();}
+function turnPlayer(type){
+  if(!A) return;
+  if(type==='heal'){
+    // Recupera: piccola cura e passa il turno
+    const heal = Math.max(8, Math.min(18, 10 + Math.floor(Math.random()*8)));
+    A.you.hp = Math.min(100, A.you.hp + heal);
+    updA(); vfx('#7bf7c6', true);
+    setTimeout(turnEnemy, 420);
+    return;
+  }
+  // Attacco standard
+  const eff=(weak['fuoco']===A.foe.elm)?1.35:(weak[A.foe.elm]==='fuoco')?0.7:1.0;
+  const base=18; const d=dmg(base,A.you.atk,A.foe.def,eff);
+  A.foe.hp-=d; updA(); vfx('#ff7a59',true); if(A.foe.hp<=0){win();return;}
+  setTimeout(turnEnemy,420);
+}
+function turnEnemy(){
+  if(!A) return;
+  const et = pick(['fuoco','fulmine']);
+  // Base grows a touch with diff but stays bounded
+  const base0 = A.foe.elite ? 16 : 12;
+  const base = Math.min(18, base0 + ((A.foe.diff||1)-1)*2);
+  const eff2 = (weak[et]===A.you.elm)?1.35:(weak[A.you.elm]===et)?0.7:1.0;
+  let dd = dmg(base, A.foe.atk, A.you.def, eff2);
+  dd = Math.min(25, dd); // hard cap per colpo
+  A.you.hp -= dd; updA(); vfx(et==='fuoco'?'#ff7a59':'#ffd54a', false);
+  if(A.you.hp<=0){ lose(); }
+}
+function win(){ st.vittorie = (st.vittorie||0) + 1; st.xp+=12+Math.floor(Math.random()*6); levelCheck(); st.params.energy=Math.max(0,st.params.energy-12); st.params.health=Math.min(100,st.params.health+6); save(); ui(); el.ar.dlg.close(); A=null; bubble('🏆 Vittoria n. '+st.vittorie+'!'); }
+function lose(){ st.dead=true; st.params.health=0; save(); el.ar.dlg.close(); A=null; el.dead.style.display='flex'; }
+
+// FX loop
+function render(){ drawScene(); requestAnimationFrame(render);}
+
+// Input + BG upload (with compression to avoid quota issues)
+async function setBGFromFile(file){
+  try{
+    const r = new FileReader();
+    const res = await new Promise(ok=>{ r.onload=()=>ok(r.result); r.readAsDataURL(file); });
+    const im = new Image();
+    await new Promise(ok=>{ im.onload=ok; im.src = res; });
+    const maxD = 1920; let iw=im.naturalWidth||im.width, ih=im.naturalHeight||im.height;
+    const scale = Math.min(1, maxD/Math.max(iw,ih)); const tw=Math.max(1,Math.round(iw*scale)), th=Math.max(1,Math.round(ih*scale));
+    const c=document.createElement('canvas'); c.width=tw; c.height=th; const cx=c.getContext('2d'); cx.imageSmoothingEnabled=true; cx.drawImage(im,0,0,tw,th);
+    const data=c.toDataURL('image/jpeg',0.85);
+    localStorage.setItem(SAVE_BG, data); loadBGFromStore();
+    el.bubble.textContent='Sfondo aggiornato'; el.bubble.style.display='block'; setTimeout(()=>{el.bubble.style.display='none';},1200);
+  }catch(e){/* ignore */}
+}
+
+function bind(){
+  on(el.btn.reset,'click',e=>{e.preventDefault(); if(confirm('Nuovo uovo?')){st=def(); save(); location.reload();}});
+  on(el.btn.arena,'click',e=>{e.preventDefault(); openArena();});
+  on(el.name,'input',()=>{st.name=el.name.textContent.slice(0,18); save();});
+  on($('#feed'),'click',e=>{e.preventDefault(); act.feed();});
+  on($('#wash'),'click',e=>{e.preventDefault(); act.wash();});
+  on($('#sleep'),'click',e=>{e.preventDefault(); act.sleep();});
+  on($('#play'),'click',e=>{e.preventDefault(); act.play();});
+  on($('#heal'),'click',e=>{e.preventDefault(); act.heal();});
+  on($('#scold'),'click',e=>{e.preventDefault(); act.scold();});
+  on(el.btn.bg,'click',e=>{e.preventDefault(); el.bgFile.value=''; el.bgFile.click();});
+  on(el.bgFile,'change',async e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; await setBGFromFile(f); });
+  on(el.btn.bgClear,'click',e=>{e.preventDefault(); localStorage.removeItem(SAVE_BG); bgImg=null; bgReady=false; el.bgFile.value=''; el.bubble.textContent='Sfondo rimosso'; el.bubble.style.display='block'; setTimeout(()=>{el.bubble.style.display='none';},1000);});
+  on(el.dead,'click',()=>{ st=def(); save(); location.reload(); });
+  on($('#mFire'),'click',()=>turnPlayer('attack'));
+  on($('#mBolt'),'click',()=>turnPlayer('heal'));
+}
+
+// Start
+function start(){sizeCanvas(); sizeFX(); offline(); stageFromXP(); ui(); requestAnimationFrame(render);
+  if(st.dead){ el.dead.style.display='flex'; } else if(!st.hatched){ setTimeout(()=>{hatch();},3000); }
+  bind(); addEventListener('beforeunload',()=>{st.lastSeen=Date.now(); save();});
+}
+start();
+})();</script>
+</body>
+</html>
